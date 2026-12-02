@@ -44,13 +44,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // Thư mục chứa tài nguyên (font chữ...) sẽ được đóng gói vào APK
+    // Thư mục chứa tài nguyên (font chữ...) và thư viện C (.so) sẽ được đóng gói vào APK
     sourceSets {
         getByName("main") {
             assets.srcDirs("assets")
+            jniLibs.srcDirs("libs")
         }
     }
 }
+
+val natives by configurations.creating
 
 kotlin {
     compilerOptions {
@@ -64,10 +67,36 @@ dependencies {
     // Phần "đuôi" LibGDX dành riêng cho Android + thư viện C đi kèm theo từng dòng chip.
     implementation("com.badlogicgames.gdx:gdx-backend-android:1.14.2")
     implementation("com.badlogicgames.gdx:gdx-freetype:1.14.2")
-    runtimeOnly("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-arm64-v8a")
-    runtimeOnly("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-armeabi-v7a")
-    runtimeOnly("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86_64")
-    runtimeOnly("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-arm64-v8a")
-    runtimeOnly("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-armeabi-v7a")
-    runtimeOnly("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-x86_64")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-arm64-v8a")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-armeabi-v7a")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86_64")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-arm64-v8a")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-armeabi-v7a")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-x86_64")
+}
+
+// Giải nén các file .so từ JAR của LibGDX vào libs/<abi>/ để Android đóng gói vào APK
+val copyAndroidNatives by tasks.registering {
+    val nativeJars = natives.files
+    val libsDir = layout.projectDirectory.dir("libs").asFile
+    val fileSystemOps = (project as org.gradle.api.internal.project.ProjectInternal).services.get(org.gradle.api.file.FileSystemOperations::class.java)
+    val archiveOps = (project as org.gradle.api.internal.project.ProjectInternal).services.get(org.gradle.api.file.ArchiveOperations::class.java)
+    doFirst {
+        val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        for (abi in abis) {
+            libsDir.resolve(abi).mkdirs()
+        }
+        nativeJars.forEach { jar ->
+            val abi = abis.firstOrNull { jar.name.contains("natives-$it") } ?: return@forEach
+            fileSystemOps.copy {
+                from(archiveOps.zipTree(jar))
+                into(libsDir.resolve(abi))
+                include("*.so")
+            }
+        }
+    }
+}
+
+tasks.matching { it.name.startsWith("pre") && it.name.endsWith("Build") }.configureEach {
+    dependsOn(copyAndroidNatives)
 }
