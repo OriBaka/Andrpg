@@ -55,6 +55,22 @@ class AndroidLauncher : AndroidApplication() {
             override fun dispose() = try { game.dispose() } catch (_: Throwable) {}
         }
 
-        initialize(safeListener, config)
+        try {
+            initialize(safeListener, config)
+        } catch (t: Throwable) {
+            val trace = "Init error:\n\n${t.stackTraceToString()}"
+            val tv = TextView(this).apply {
+                text = trace
+                textSize = 12f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.rgb(30, 15, 15))
+                setPadding(32, 48, 32, 32)
+                setTextIsSelectable(true)
+            }
+            setContentView(ScrollView(this).apply {
+                setBackgroundColor(Color.rgb(30, 15, 15))
+                addView(tv)
+            })
+        }
     }
 }
