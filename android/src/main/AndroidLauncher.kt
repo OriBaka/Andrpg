@@ -1,6 +1,11 @@
 package com.andrpg.game
 
+import android.app.AlertDialog
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.ScrollView
+import android.widget.TextView
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 
@@ -11,6 +16,29 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 class AndroidLauncher : AndroidApplication() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            val trace = throwable.stackTraceToString()
+            Handler(Looper.getMainLooper()).post {
+                val tv = TextView(this).apply {
+                    text = trace
+                    textSize = 11f
+                    setPadding(24, 24, 24, 24)
+                    setTextIsSelectable(true)
+                }
+                val scroll = ScrollView(this).apply { addView(tv) }
+                AlertDialog.Builder(this)
+                    .setTitle("Lỗi khởi động (${thread.name})")
+                    .setView(scroll)
+                    .setPositiveButton("Đóng") { _, _ -> finish() }
+                    .setCancelable(false)
+                    .show()
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                defaultHandler?.uncaughtException(thread, throwable)
+            }
+        }
 
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false   // game không dùng cảm biến gia tốc
