@@ -79,19 +79,18 @@ dependencies {
 val copyAndroidNatives by tasks.registering {
     val nativeFiles = natives
     val libsDir = layout.projectDirectory.dir("libs").asFile
-    val fs = project.extensions.findByType(Any::class.java) // unused
     val fileSystemOps = (project as org.gradle.api.internal.project.ProjectInternal).services.get(org.gradle.api.file.FileSystemOperations::class.java)
     val archiveOps = (project as org.gradle.api.internal.project.ProjectInternal).services.get(org.gradle.api.file.ArchiveOperations::class.java)
     doFirst {
         val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         for (abi in abis) {
-            java.io.File(libsDir, abi).mkdirs()
+            libsDir.resolve(abi).mkdirs()
         }
         nativeFiles.files.forEach { jar ->
             val abi = abis.firstOrNull { jar.name.contains("natives-$it") } ?: return@forEach
             fileSystemOps.copy {
                 from(archiveOps.zipTree(jar))
-                into(java.io.File(libsDir, abi))
+                into(libsDir.resolve(abi))
                 include("*.so")
             }
         }
