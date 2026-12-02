@@ -96,11 +96,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           MARKER="<!-- andrpg-build-log -->"
-          {
-            printf '%s\n### ❌ Build lỗi (lần chạy %s)\n\n```text\n' "$MARKER" "$GITHUB_RUN_ID"
-            tail -n 150 build.log 2>/dev/null | cut -c1-400
-            printf '```\n'
-          } > comment.md
+          .github/scripts/build-log-comment.sh build.log > comment.md
           OLD_ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
             -q ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -1)
           if [ -n "$OLD_ID" ]; then
