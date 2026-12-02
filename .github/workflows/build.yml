@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -21,17 +22,17 @@ jobs:
 
     steps:
       - name: Lấy mã nguồn
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Cài JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
 
       - name: Cài Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Cài Android platform 36
         run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
@@ -59,7 +60,10 @@ jobs:
           fi
 
       - name: Build APK và chạy test
-        run: ./gradlew :android:assembleDebug :core:test --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :android:assembleDebug :core:test --stacktrace 2>&1 | tee build.log
 
       - name: Đưa APK lên mục Artifacts
         uses: actions/upload-artifact@v4
@@ -74,6 +78,36 @@ jobs:
           name: previews
           path: core/build/previews/
           if-no-files-found: ignore
+
+      - name: Đưa nhật ký build lên mục Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+
+      # Nếu build lỗi trong một Pull Request: ghi phần cuối nhật ký vào bình luận,
+      # để đọc lỗi ngay trên điện thoại mà không cần tải file.
+      - name: Báo lỗi build lên Pull Request
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          MARKER="<!-- andrpg-build-log -->"
+          {
+            printf '%s\n### ❌ Build lỗi (lần chạy %s)\n\n```text\n' "$MARKER" "$GITHUB_RUN_ID"
+            tail -n 150 build.log 2>/dev/null | cut -c1-400
+            printf '```\n'
+          } > comment.md
+          OLD_ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+            -q ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -1)
+          if [ -n "$OLD_ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$OLD_ID" -F body=@comment.md >/dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@comment.md >/dev/null
+          fi
 
       # Mỗi lần đẩy code lên main, bản APK mới nhất được gắn vào mục Releases
       # (thẻ "latest") để tải thẳng về điện thoại, không cần giải nén.
