@@ -1,13 +1,11 @@
 package com.andrpg.game
 
-import android.app.AlertDialog
+import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.widget.ScrollView
-import android.widget.TextView
+import android.os.Process
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
+import kotlin.system.exitProcess
 
 /**
  * Điểm khởi động của ứng dụng trên Android.
@@ -17,27 +15,15 @@ class AndroidLauncher : AndroidApplication() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            val trace = throwable.stackTraceToString()
-            Handler(Looper.getMainLooper()).post {
-                val tv = TextView(this).apply {
-                    text = trace
-                    textSize = 11f
-                    setPadding(24, 24, 24, 24)
-                    setTextIsSelectable(true)
-                }
-                val scroll = ScrollView(this).apply { addView(tv) }
-                AlertDialog.Builder(this)
-                    .setTitle("Lỗi khởi động (${thread.name})")
-                    .setView(scroll)
-                    .setPositiveButton("Đóng") { _, _ -> finish() }
-                    .setCancelable(false)
-                    .show()
+            val trace = "Thread: ${thread.name}\n\n${throwable.stackTraceToString()}"
+            val intent = Intent(this, CrashActivity::class.java).apply {
+                putExtra("trace", trace)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             }
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                defaultHandler?.uncaughtException(thread, throwable)
-            }
+            startActivity(intent)
+            Process.killProcess(Process.myPid())
+            exitProcess(1)
         }
 
         val config = AndroidApplicationConfiguration().apply {
