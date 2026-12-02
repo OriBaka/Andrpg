@@ -13,8 +13,6 @@ import kotlin.system.exitProcess
  */
 class AndroidLauncher : AndroidApplication() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             val trace = "Thread: ${thread.name}\n\n${throwable.stackTraceToString()}"
             val intent = Intent(this, CrashActivity::class.java).apply {
@@ -25,6 +23,7 @@ class AndroidLauncher : AndroidApplication() {
             Process.killProcess(Process.myPid())
             exitProcess(1)
         }
+        super.onCreate(savedInstanceState)
 
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false   // game không dùng cảm biến gia tốc
