@@ -77,16 +77,21 @@ dependencies {
 
 // Giải nén các file .so từ JAR của LibGDX vào libs/<abi>/ để Android đóng gói vào APK
 val copyAndroidNatives by tasks.registering {
+    val nativeFiles = natives
+    val libsDir = layout.projectDirectory.dir("libs").asFile
+    val fs = project.extensions.findByType(Any::class.java) // unused
+    val fileSystemOps = (project as org.gradle.api.internal.project.ProjectInternal).services.get(org.gradle.api.file.FileSystemOperations::class.java)
+    val archiveOps = (project as org.gradle.api.internal.project.ProjectInternal).services.get(org.gradle.api.file.ArchiveOperations::class.java)
     doFirst {
         val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         for (abi in abis) {
-            file("libs/$abi").mkdirs()
+            java.io.File(libsDir, abi).mkdirs()
         }
-        natives.files.forEach { jar ->
+        nativeFiles.files.forEach { jar ->
             val abi = abis.firstOrNull { jar.name.contains("natives-$it") } ?: return@forEach
-            copy {
-                from(zipTree(jar))
-                into("libs/$abi")
+            fileSystemOps.copy {
+                from(archiveOps.zipTree(jar))
+                into(java.io.File(libsDir, abi))
                 include("*.so")
             }
         }
