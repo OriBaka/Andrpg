@@ -44,13 +44,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // Thư mục chứa tài nguyên (font chữ...) sẽ được đóng gói vào APK
+    // Thư mục chứa tài nguyên (font chữ...) và thư viện C (.so) sẽ được đóng gói vào APK
     sourceSets {
         getByName("main") {
             assets.srcDirs("assets")
+            jniLibs.srcDirs("libs")
         }
     }
 }
+
+val natives by configurations.creating
 
 kotlin {
     compilerOptions {
@@ -64,10 +67,32 @@ dependencies {
     // Phần "đuôi" LibGDX dành riêng cho Android + thư viện C đi kèm theo từng dòng chip.
     implementation("com.badlogicgames.gdx:gdx-backend-android:1.14.2")
     implementation("com.badlogicgames.gdx:gdx-freetype:1.14.2")
-    runtimeOnly("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-arm64-v8a")
-    runtimeOnly("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-armeabi-v7a")
-    runtimeOnly("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86_64")
-    runtimeOnly("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-arm64-v8a")
-    runtimeOnly("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-armeabi-v7a")
-    runtimeOnly("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-x86_64")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-arm64-v8a")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-armeabi-v7a")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86_64")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-arm64-v8a")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-armeabi-v7a")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-x86_64")
+}
+
+// Giải nén các file .so từ JAR của LibGDX vào libs/<abi>/ để Android đóng gói vào APK
+val copyAndroidNatives by tasks.registering {
+    doFirst {
+        val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        for (abi in abis) {
+            file("libs/$abi").mkdirs()
+        }
+        natives.files.forEach { jar ->
+            val abi = abis.firstOrNull { jar.name.contains("natives-$it") } ?: return@forEach
+            copy {
+                from(zipTree(jar))
+                into("libs/$abi")
+                include("*.so")
+            }
+        }
+    }
+}
+
+tasks.matching { it.name.startsWith("pre") && it.name.endsWith("Build") }.configureEach {
+    dependsOn(copyAndroidNatives)
 }
