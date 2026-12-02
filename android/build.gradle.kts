@@ -43,6 +43,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // Thư mục chứa tài nguyên (font chữ...) sẽ được đóng gói vào APK
+    sourceSets {
+        getByName("main") {
+            assets.srcDirs("assets")
+        }
+    }
 }
 
 kotlin {

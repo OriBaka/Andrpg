@@ -28,7 +28,7 @@ class SmokeTest {
     @Test
     fun libgdxNativesLoad() {
         val pixmap = Pixmap(8, 8, Pixmap.Format.RGBA8888)
-        Pixmap.setBlending(Pixmap.Blending.None)
+        pixmap.setBlending(Pixmap.Blending.None)
         pixmap.setColor(1f, 0f, 0f, 1f)
         pixmap.drawPixel(3, 3)
         val file = File("build/previews/smoke_gdx.png")

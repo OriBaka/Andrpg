@@ -1,9 +1,9 @@
 name: Build APK
 
 # Chạy khi:
-#  - đẩy code lên bất kỳ nhánh nào (để thử ngay trên điện thoại), hoặc gắn thẻ v1.0.0...
-#  - mở Pull Request vào main
-#  - bấm "Run workflow" thủ công trên web
+#  - mở hoặc cập nhật Pull Request vào main
+#  - gắn thẻ v1.0.0... (để phát hành bản chính thức)
+#  - bấm "Run workflow" thủ công trên web (để lấy bản dev mới nhất)
 on:
   push:
     tags: ['v*']
@@ -105,10 +105,10 @@ jobs:
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@comment.md >/dev/null
           fi
 
-      # Mỗi lần đẩy code lên main, bản APK mới nhất được gắn vào mục Releases
+      # Khi bấm "Run workflow" thủ công: bản APK mới nhất được gắn vào mục Releases
       # (thẻ "latest") để tải thẳng về điện thoại, không cần giải nén.
       - name: Cập nhật bản dev mới nhất trong Releases
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -116,6 +116,20 @@ jobs:
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest --prerelease \
               --title "Bản dev mới nhất" \
-              --notes "Tự động cập nhật mỗi khi đẩy code lên nhánh main. Xem hướng dẫn cài đặt trong README."
+              --notes "Bản build thử nghiệm mới nhất, cập nhật mỗi khi bấm Run workflow trên nhánh dev."
           fi
           gh release upload latest "$APK" --clobber
+
+      # Khi gắn thẻ v1.0.0...: tạo bản phát hành chính thức kèm file APK.
+      - name: Tạo bản phát hành khi gắn thẻ
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls android/build/outputs/apk/debug/*.apk | head -1)
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Andrpg $GITHUB_REF_NAME" \
+              --notes "Bản phát hành $GITHUB_REF_NAME."
+          fi
+          gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
