@@ -27,6 +27,7 @@ class SmokeTest {
 
     @Test
     fun libgdxNativesLoad() {
+        com.badlogic.gdx.utils.GdxNativesLoader.load()
         val pixmap = Pixmap(8, 8, Pixmap.Format.RGBA8888)
         pixmap.setBlending(Pixmap.Blending.None)
         pixmap.setColor(1f, 0f, 0f, 1f)
