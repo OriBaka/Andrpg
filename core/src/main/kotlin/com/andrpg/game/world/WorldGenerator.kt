@@ -17,7 +17,7 @@ const val SNOW_LINE = 46
  * Sinh địa hình: đồi núi, đồng bằng, sa mạc, bãi biển, hang động, mỏ quặng và cây cối.
  * Mọi thứ đều tính từ [seed] nên cùng một seed sẽ ra đúng cùng một thế giới.
  */
-class WorldGenerator(seed: Long) {
+class WorldGenerator(private val seed: Long) {
 
     private val terrain = PerlinNoise(seed)
     private val hills = PerlinNoise(seed * 31 + 7)

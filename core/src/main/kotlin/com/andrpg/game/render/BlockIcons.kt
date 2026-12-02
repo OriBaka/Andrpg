@@ -121,10 +121,10 @@ class BlockIcons(private val shader: ShaderProgram, private val atlas: Texture) 
         val tu1 = tu0 + step
         val tv1 = tv0 + step
         var q = p
-        q = put(v, q, x0, y0, u0, v0, tu0, tv1, brightness)
-        q = put(v, q, x1, y1, u1, v1, tu1, tv1, brightness)
-        q = put(v, q, x2, y2, u2, v2, tu1, tv0, brightness)
-        q = put(v, q, x3, y3, u3, v3, tu0, tv0, brightness)
+        q = put(v, q, x0, y0, u0, v0, tu0, tv0, tu1, tv1, brightness)
+        q = put(v, q, x1, y1, u1, v1, tu0, tv0, tu1, tv1, brightness)
+        q = put(v, q, x2, y2, u2, v2, tu0, tv0, tu1, tv1, brightness)
+        q = put(v, q, x3, y3, u3, v3, tu0, tv0, tu1, tv1, brightness)
         return q
     }
 

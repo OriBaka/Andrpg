@@ -623,6 +623,7 @@ class GameScreen(private val game: AndrpgGame, private val level: LevelData) : S
                 assets.triangle,
                 centerX(down) - s / 2f, centerY(down) - s / 2f,
                 s / 2f, s / 2f, s, s, 1f, 1f, 180f,
+                0, 0, assets.triangle.width, assets.triangle.height, false, false,
             )
         }
 
