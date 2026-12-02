@@ -1,12 +1,11 @@
 name: Build APK
 
 # Chạy khi:
-#  - đẩy code lên nhánh main, hoặc gắn thẻ v1.0.0...
+#  - đẩy code lên bất kỳ nhánh nào (để thử ngay trên điện thoại), hoặc gắn thẻ v1.0.0...
 #  - mở Pull Request vào main
 #  - bấm "Run workflow" thủ công trên web
 on:
   push:
-    branches: [main]
     tags: ['v*']
   pull_request:
     branches: [main]
