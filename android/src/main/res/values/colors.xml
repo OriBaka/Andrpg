@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Màu nền của biểu tượng ứng dụng (bầu trời) -->
+    <color name="ic_launcher_background">#4A90D9</color>
+</resources>
